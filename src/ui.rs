@@ -6,6 +6,7 @@ pub const MUTED: u32 = 0xb0c0c6;
 pub const DARK: u32 = 0x0b101b;
 pub const MINT: u32 = 0x7cedd3;
 pub struct Ui {
+    arena: crate::arena::Arena,
     pub font: Font,
     art: Vec<Texture2D>,
     pub time: f32,
@@ -26,7 +27,7 @@ pub fn card(x: f32, y: f32, w: f32, h: f32) {
         }
     }
 }
-fn bar(x: f32, y: f32, w: f32, h: f32, v: f32, col: u32) {
+pub fn bar(x: f32, y: f32, w: f32, h: f32, v: f32, col: u32) {
     rect(x - 2., y - 2., w + 4., h + 4., 0x080e19, 0.92);
     rect(x, y, w, h, 0x3a2d38, 1.);
     let t = w * v.clamp(0., 1.);
@@ -56,13 +57,19 @@ fn shade(top: bool, length: f32, strength: f32) {
 }
 impl Ui {
     pub fn load() -> Self {
-        let data: [&[u8]; 6] = [
-            include_bytes!("../assets/castle.png"),
-            include_bytes!("../assets/chapel.png"),
-            include_bytes!("../assets/forest.png"),
-            include_bytes!("../assets/north.png"),
-            include_bytes!("../assets/south.png"),
-            include_bytes!("../assets/title.png"),
+        let data: [&[u8]; 12] = [
+            include_bytes!("../assets/dusk.png"),
+            include_bytes!("../assets/nave.png"),
+            include_bytes!("../assets/grove.png"),
+            include_bytes!("../assets/realm3.png"),
+            include_bytes!("../assets/realm4.png"),
+            include_bytes!("../assets/realm5.png"),
+            include_bytes!("../assets/realm6.png"),
+            include_bytes!("../assets/realm7.png"),
+            include_bytes!("../assets/realm8.png"),
+            include_bytes!("../assets/realm9.png"),
+            include_bytes!("../assets/realm10.png"),
+            include_bytes!("../assets/vigil.png"),
         ];
         let art = data
             .iter()
@@ -80,6 +87,7 @@ impl Ui {
         font.populate_font_cache(&text, 32);
         font.populate_font_cache(&"灰烬之钟".chars().collect::<Vec<_>>(), 90);
         Self {
+            arena: crate::arena::Arena::new(),
             font,
             art,
             time: 0.,
@@ -163,52 +171,21 @@ impl Ui {
         on && is_mouse_button_pressed(MouseButton::Left)
     }
     pub fn background(&self, id: usize, act: usize) {
-        let (tex, source) = if id < 3 || id == 11 {
-            (&self.art[if id == 11 { 5 } else { id }], None)
-        } else {
-            let t = &self.art[3 + (id - 3) / 4];
-            let w = t.width() / 2.;
-            let h = t.height() / 2.;
-            let k = (id - 3) % 4;
-            (
-                t,
-                Some(Rect::new(
-                    (k % 2) as f32 * w + 2.,
-                    (k / 2) as f32 * h + 2.,
-                    w - 4.,
-                    h - 4.,
-                )),
-            )
-        };
-        let baseline = [
-            0.772, 0.757, 0.746, 0.816, 0.82, 0.82, 0.803, 0.768, 0.79, 0.75, 0.75, 0.764,
-        ][id];
-        let height = if id == 11 { 720. } else { FLOOR / baseline };
-        let top = if height < 720. { 720. - height } else { 0. };
-        let color = if act >= 10 && id != 11 {
-            [0xbac7ff, 0xffccb4, 0xffbbdb, 0xffe1ab][act % 4]
+        let col = if act >= 10 && id != 11 {
+            0xdfe4ff
         } else {
             0xffffff
         };
         draw_texture_ex(
-            tex,
-            -6.,
-            -3.,
-            ink(color),
+            &self.art[id],
+            -4.,
+            -2.,
+            ink(col),
             DrawTextureParams {
-                source,
-                dest_size: Some(vec2(1292., height + 4.)),
+                dest_size: Some(vec2(1288., 724.)),
                 ..Default::default()
             },
         );
-        if top > 2. {
-            rect(0., height, 1280., top, DARK, 1.);
-        }
-        if id != 11 {
-            rect(0., FLOOR + 1., 1280., 169., DARK, 0.53);
-            rect(0., FLOOR, 1280., 3., 0x080c1b, 0.86);
-            line(0., FLOOR, 1280., GOLD);
-        }
         shade(true, 247., 0.84);
         shade(false, 184., 0.94);
         for i in 0..70 {
@@ -252,17 +229,17 @@ impl Ui {
                 "继续旅程    ENTER"
             },
             130.,
-            415.,
+            409.,
             342.,
-            61.,
+            54.,
             true,
         ) {
             choice = 1;
         }
-        if self.button("操作与设置    H", 130., 490., 342., 52., false) {
+        if self.button("操作与设置    H", 130., 533., 342., 44., false) {
             choice = 2;
         }
-        if self.button("退出游戏    ESC", 130., 556., 342., 52., false) {
+        if self.button("退出游戏    ESC", 130., 589., 342., 44., false) {
             choice = 3;
         }
         self.text(
@@ -272,7 +249,7 @@ impl Ui {
             18,
             MUTED,
         );
-        self.right("ASHBELL    1.0", 1228., 669., 16, MUTED);
+        self.right("ASHBELL    2.0", 1228., 669., 16, MUTED);
         choice
     }
     pub fn camp(&self, b: &[Chapter], index: usize, s: &Save, mode: usize) -> usize {
@@ -444,109 +421,9 @@ impl Ui {
         choice
     }
     pub fn fight(&self, g: &Battle, c: Chapter) {
-        self.background(c.scene, g.index / 10);
-        let t = self.time;
-        if g.hazard > 0 {
-            let x = g.spot;
-            rect(x - 78., 0., 156., FLOOR, 0xff5626, 0.2);
-            rect(x - 78., FLOOR - 6., 156., 6., 0xff5824, 1.);
-            if g.hazard < 7 {
-                draw_line(x - 38., 0., x + 16., 287., 12., ink(PALE));
-                draw_line(x + 16., 287., x, 550., 12., ink(PALE));
-            }
-        }
-        if g.swing > 0 && g.kind == 4 {
-            let u = 1. - g.swing as f32 / g.duration as f32;
-            for j in 0..4 {
-                draw_circle_lines(
-                    g.x,
-                    FLOOR - 60.,
-                    (u * 780. - j as f32 * 31.).max(1.),
-                    10.,
-                    alpha(GOLD, 1. - u),
-                );
-            }
-        }
-        for e in &g.enemies {
-            if e.warn > 0 && !e.spell() {
-                let reach = e.reach() + 27.;
-                rect(
-                    if e.face > 0. { e.x } else { e.x - reach },
-                    FLOOR - 8.,
-                    reach,
-                    7.,
-                    0xeb331c,
-                    0.96,
-                );
-            }
-            Figure::foe(e, t, g.index / 10).paint();
-            let y = if e.boss() {
-                FLOOR - 256.
-            } else if e.elite {
-                FLOOR - 206.
-            } else {
-                FLOOR - 180.
-            };
-            if !e.boss() {
-                self.center(NAMES[e.kind], e.x, y - 11., 18, PALE);
-                bar(e.x - 46., y, 92., 7., e.hp as f32 / e.max as f32, 0xe44834);
-            }
-            if e.warn > 0 {
-                let v = 1. - e.warn as f32 / e.wind as f32;
-                let x = e.x;
-                let y = y - 51.;
-                glow(x, y, 35., 0xe53016);
-                diamond(
-                    x,
-                    y,
-                    18. + v * 5.,
-                    ink(if e.warn <= 12 { 0xff8027 } else { 0x9a151a }),
-                );
-                self.center("!", x, y + 8., 26, PALE);
-                bar(x - 37., y + 27., 74., 4., v, GOLD);
-            }
-        }
-        if g.charge > 0 {
-            glow(g.x, FLOOR - 99., 50. + g.charge as f32, GOLD);
-            bar(
-                g.x - 58.,
-                FLOOR - 181.,
-                116.,
-                7.,
-                g.charge as f32 / 40.,
-                GOLD,
-            );
-        }
-        if g.inv == 0 || g.inv % 5 != 1 || g.dash > 0 {
-            Figure::hero(g, t).paint();
-        }
-        for p in &g.bolts {
-            let c = if p.back { MINT } else { 0xff2b5d };
-            let y = FLOOR - 74.;
-            glow(p.x, y, 50., c);
-            draw_line(p.x, y, p.x - p.vx * 6., y, 9., alpha(c, 0.72));
-            draw_circle(p.x, y, 14., ink(c));
-            diamond(p.x, y, 10., ink(PALE));
-        }
-        for p in &g.sparks {
-            draw_line(
-                p.x,
-                p.y,
-                p.x - p.vx * 1.6,
-                p.y - p.vy * 1.4,
-                3.4,
-                alpha(p.tint, p.left as f32 / 9.),
-            );
-        }
-        for s in &g.labels {
-            self.center(
-                &s.value,
-                s.x.clamp(60., 1220.),
-                s.y,
-                if s.value.ends_with('!') { 39 } else { 29 },
-                s.tint,
-            );
-        }
+        let sky = &self.art[c.scene];
+        self.arena.render(self, g, c.scene, sky);
+        shade(false, 183., 0.99);
         if !g.save.still {
             if g.flash > 0 {
                 rect(0., 0., 1280., 720., 0xffebc8, g.flash as f32 * 0.037);
@@ -555,7 +432,7 @@ impl Ui {
                 rect(0., 0., 1280., 720., 0xbd2112, g.hurt as f32 * 0.016);
             }
         }
-        shade(true, 225., 0.51);
+        shade(true, 245., 0.88);
         self.text(
             &format!("守钟人    Lv. {}", g.save.level()),
             47.,
@@ -622,23 +499,25 @@ impl Ui {
         if g.next > 0 && g.result == Outcome::Playing {
             self.center("援军将至", 640., 280., 30, PALE);
         }
-        self.center(
-            if g.mode == 5 {
-                "击败咒术师即可驱散他召唤的剑卫"
-            } else if g.mode == 9 {
-                "首领半血后狂怒    ·    抓住预警末尾的时机弹反"
-            } else if g.mode == 4 {
-                "盾卫会抵挡轻击    ·    用重击或绕后破防"
-            } else {
-                "红色预警即将蓄满时按 L 弹反    ·    按住 J 连斩，按住 K 蓄力后松开"
-            },
-            640.,
-            611.,
-            20,
-            PALE,
-        );
+        if g.t < 220 && g.index < 10 {
+            self.center(
+                if g.mode == 5 {
+                    "击败咒术师即可驱散他召唤的剑卫"
+                } else if g.mode == 9 {
+                    "首领半血后狂怒    ·    抓住预警末尾的时机弹反"
+                } else if g.mode == 4 {
+                    "盾卫会抵挡轻击    ·    用重击或绕后破防"
+                } else {
+                    "红色预警即将蓄满时按 L 弹反    ·    按住 J 连斩，按住 K 蓄力后松开"
+                },
+                640.,
+                632.,
+                20,
+                PALE,
+            );
+        }
         let items = [
-            ("A D", "移动"),
+            ("WASD", "移动"),
             ("J", "轻击"),
             ("K", "重击"),
             ("空格", "翻滚"),
@@ -653,9 +532,10 @@ impl Ui {
             } else {
                 GOLD
             };
-            draw_rectangle_lines(x, 642., 62., 40., 2., alpha(c, 0.76));
-            self.center(key, x + 31., 670., 20, c);
-            self.text(action, x + 77., 670., 21, PALE);
+            rect(x, 657., 62., 32., DARK, 0.69);
+            draw_rectangle_lines(x, 657., 62., 32., 1.5, alpha(c, 0.76));
+            self.center(key, x + 31., 679., 16, c);
+            self.text(action, x + 73., 679., 17, PALE);
         }
     }
     pub fn help(&self, s: &Save, paused: bool) -> usize {
@@ -673,7 +553,7 @@ impl Ui {
             GOLD,
         );
         for (j, (key, note)) in [
-            ("A / D   或   ← / →", "左右移动，停步时自动面向最近敌人"),
+            ("W A S D  /  方向键", "全向移动，Z / X 旋转镜头，C 复位"),
             ("J    /    K", "按住轻击三连斩，按住重击蓄力后松开"),
             ("空格    /    L", "无敌翻滚，预警将满时弹反并反射飞弹"),
             ("U    /    E", "金色怒气满时施放裁决，药剂回复一半生命"),

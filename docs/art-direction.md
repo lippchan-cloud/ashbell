@@ -1,6 +1,6 @@
 # 《灰烬之钟》美术记录
 
-以下为内置 imagegen 生成游戏场景和封面的最终提示词，文件在项目的 assets 目录。程序按区域采样两张四格场景图。人物、动作、武器、特效和图标单独用代码绘制。游戏配乐由 Sound 生成，导出时转为双声道 Ogg 并在两端做短淡入淡出。冲击声与兵器音效由 Rust 实时合成。
+以下为内置 imagegen 生成游戏场景和封面的最终提示词，文件在项目的 assets 目录。1.0 曾按区域采样两张四格场景图。2.0 使用 11 张独立远景、平铺石材和新的主视觉。人物、动作、武器、特效和图标单独用代码绘制。游戏配乐由 Sound 生成，导出时转为双声道 Ogg 并在两端做短淡入淡出。冲击声与兵器音效由 Rust 实时合成。
 
 ## castle.png
 
@@ -25,3 +25,57 @@ Widescreen 16:9 image containing a perfectly even 2 by 2 grid atlas of FOUR dist
 ## south.png
 
 Widescreen 16:9 image containing a perfectly even 2 by 2 grid atlas of FOUR distinct widescreen pixel art BACKGROUNDS for an original 2D side scrolling medieval dark fantasy game. Each quadrant is its own complete landscape: top left red burning village under attack with distant smoke columns and flames, top right silent crypt with giant skull tombs pale green ghost light, bottom left a violet storm at a mountain peak with lightning and lost flying ruins, bottom right abandoned medieval royal library with shafts of daylight. All four vistas have the same perspective and composition: distant scenery in luminous fog with sky, middle wide open and light for dark fighters to be overlaid. At the very bottom of each quadrant the same horizontal straight side view of a dark flat stone bridge for the arena. Exquisite premium hand-crafted crisp square pixel-art clusters and painterly light, evocative atmospheric depth, dramatic silhouettes. All four images exactly meet at center with no gutters or gridlines, no characters, no typing, no icons, no text anywhere.
+
+## Ashbell 2.0
+
+### assets/dusk.png
+
+A premium high fantasy game matte painting as photorealistic as a theatrical film, widescreen 16:9. Majestic scale, extraordinary intricate texture of weathered stone. Detailed dark romantic medieval world with high contrast and deep layered atmospheric perspective. This is a background plate seen from a high castle battlement: only DISTANT terrain, cliffs, architecture and dramatic sky. Horizon 58% down. Bottom 35% of image entirely receding into pale mist and chasms. No foreground, no near structures, no floor, no path, no people, no interface, no letters, no logos. A stunning stormbreak sunset above a vast river valley spanned by gothic bridges. The monumental impossibly tall intricately spired black royal castle of a cursed kingdom sits at the right one-third point. Warm dots of gold light at many windows. Multiple tiers of aqueducts and waterfalls plunge into blue fog. A fiery setting sun shines low through towering charcoal and burnished golden clouds in the left third, rays through the distant cliffs. Warm silvery and brilliant peach against storm blue, refined rich color grading and soft natural bloom.
+
+### assets/stone.png
+
+A seamless tileable videogame scan material square texture, photorealistic PBR base color albedo, top-down orthographic, perfectly flat and uniform, shadowless neutral diffuse illumination, no perspective. FLOOR of a 14th century gothic fortress. Array of tightly fitted large rectangular aged blue grey limestone paving slabs of different sizes, about 5 rows and 4 stones across. Heavily worn and chipped, pitted with subtle white hairline veins, slightly uneven, scuffs on the edges, dark narrow gaps, a few fine fissures, small lichen flecks. Natural realism with visible variations. Seamless texture that repeats on all sides. No objects or text.
+
+### assets/vigil.png
+
+16:9 high end photorealistic 3D medieval dark fantasy video game cinematic key art. Horizontal medium portrait of a magnificent adult knight positioned entirely in the right half facing slightly to the left. Intimate three quarter profile, shown from waist upwards. Closed grand angular visor with a thin horizontal eye slit and a golden vertical stripe, cold burnished dark steel plate armor layered articulated pauldrons with exquisite aged gilt tracery, and vivid red tattered mantle blowing rightward sparkling with cinders. A monumental medieval gothic sword is gripped vertically before the knight. Close-up incredibly detailed etched metal, scratched and nicked, rain droplets, individually visible weave on cloth. Raking gold sunset light rims the silhouette. Behind him is an immense distant gothic castle and a river of fog. Exquisitely lit by soft cool skylight and vivid blazing warm sunbeams filtered through storm clouds. Left 45 percent is very dark midnight blue soft clouds, almost blank for title to be added later. Dramatic atmospheric realism, original. No text, no interface, no logo.
+
+### assets/grove.png
+
+A premium high fantasy game matte painting as photorealistic as a theatrical film, widescreen 16:9. Majestic scale, extraordinary intricate texture of weathered stone. Detailed dark romantic medieval world with high contrast and deep layered atmospheric perspective. This is a background plate seen from a high castle battlement: only DISTANT terrain, cliffs, architecture and dramatic sky. Horizon 58% down. Bottom 35% of image entirely receding into pale mist and chasms. No foreground, no near structures, no floor, no path, no people, no interface, no letters, no logos. Moonlight above a foggy silver pine forest, giant full moon on the left and crumbling ancient towers of an abandoned monastery, eerie cyan firefly haze, shadowy aquamarine and blue contrasting ivory.
+
+### assets/nave.png
+
+A premium high fantasy game matte painting as photorealistic as a theatrical film, widescreen 16:9. Majestic scale, extraordinary intricate texture of weathered stone. Detailed dark romantic medieval world with high contrast and deep layered atmospheric perspective. This is a background plate seen from a high castle battlement: only DISTANT terrain, cliffs, architecture and dramatic sky. Horizon 58% down. Bottom 35% of image entirely receding into pale mist and chasms. No foreground, no near structures, no floor, no path, no people, no interface, no letters, no logos. Interior of massive cathedral bathed in warm amber sunlight from soaring arched stained glass rose windows among gothic columns, candles and enormous statues of hooded figures, the floor lost in mist. Crimson draperies, warm orange light, nocturnal shadows, golden light shafts.
+
+### assets/realm3.png
+
+Generate an original 16:9 ultra wide panoramic background for a high end medieval dark fantasy 3D RPG video game. Cinematic painterly realism, intricate realistic textures, dramatic atmospheric perspective. A brilliant glacial pass, a dark slate windmill on a snowy mountain crest to the right, ivory clouds light from left, flocks of distant crows. The scene is DISTANT: camera from elevated overlooking vantage, only beyond the playable area. Full bleed edge to edge image. Frame essential points of interest in the middle stripe from 25 to 60 percent high. No people, no closeup, no foreground obstructions, no ground in front, no banners or typography, no frames, no UI, no text. Natural color grade, HDR dynamic lighting, richly textured AAA environment art.
+
+### assets/realm4.png
+
+Generate an original 16:9 ultra wide panoramic background for a high end medieval dark fantasy 3D RPG video game. Cinematic painterly realism, intricate realistic textures, dramatic atmospheric perspective. A gigantic iron smelter above a volcanic river, rhythmic industrial medieval gables and bell towers, glowing cinders, burning red dusk. The scene is DISTANT: camera from elevated overlooking vantage, only beyond the playable area. Full bleed edge to edge image. Frame essential points of interest in the middle stripe from 25 to 60 percent high. No people, no closeup, no foreground obstructions, no ground in front, no banners or typography, no frames, no UI, no text. Natural color grade, HDR dynamic lighting, richly textured AAA environment art.
+
+### assets/realm5.png
+
+Generate an original 16:9 ultra wide panoramic background for a high end medieval dark fantasy 3D RPG video game. Cinematic painterly realism, intricate realistic textures, dramatic atmospheric perspective. A lush sunlit valley of golden wheat, golden trees and tall narrow medieval abbey towers on the right third, dreamy yellow shafts of light, blue sky. The scene is DISTANT: camera from elevated overlooking vantage, only beyond the playable area. Full bleed edge to edge image. Frame essential points of interest in the middle stripe from 25 to 60 percent high. No people, no closeup, no foreground obstructions, no ground in front, no banners or typography, no frames, no UI, no text. Natural color grade, HDR dynamic lighting, richly textured AAA environment art.
+
+### assets/realm6.png
+
+Generate an original 16:9 ultra wide panoramic background for a high end medieval dark fantasy 3D RPG video game. Cinematic painterly realism, intricate realistic textures, dramatic atmospheric perspective. An intricate cove with high stone sea walls, ancient sailing merchant fleet, seaport, enormous basalt coastal arches, pale spray distant waters, glowering stormy teal sea. The scene is DISTANT: camera from elevated overlooking vantage, only beyond the playable area. Full bleed edge to edge image. Frame essential points of interest in the middle stripe from 25 to 60 percent high. No people, no closeup, no foreground obstructions, no ground in front, no banners or typography, no frames, no UI, no text. Natural color grade, HDR dynamic lighting, richly textured AAA environment art.
+
+### assets/realm7.png
+
+Generate an original 16:9 ultra wide panoramic background for a high end medieval dark fantasy 3D RPG video game. Cinematic painterly realism, intricate realistic textures, dramatic atmospheric perspective. A hillside medieval warren of tall pitched roofs with smoke rising from the city and fires seen through rain in the distance, dramatic red overcast sky at twilight. The scene is DISTANT: camera from elevated overlooking vantage, only beyond the playable area. Full bleed edge to edge image. Frame essential points of interest in the middle stripe from 25 to 60 percent high. No people, no closeup, no foreground obstructions, no ground in front, no banners or typography, no frames, no UI, no text. Natural color grade, HDR dynamic lighting, richly textured AAA environment art.
+
+### assets/realm8.png
+
+Generate an original 16:9 ultra wide panoramic background for a high end medieval dark fantasy 3D RPG video game. Cinematic painterly realism, intricate realistic textures, dramatic atmospheric perspective. Moonlit lichen covered graveyard with Gothic stone obelisks, mausoleums, skeletal charcoal pines and thick luminous cyan mist, a pale moon. The scene is DISTANT: camera from elevated overlooking vantage, only beyond the playable area. Full bleed edge to edge image. Frame essential points of interest in the middle stripe from 25 to 60 percent high. No people, no closeup, no foreground obstructions, no ground in front, no banners or typography, no frames, no UI, no text. Natural color grade, HDR dynamic lighting, richly textured AAA environment art.
+
+### assets/realm9.png
+
+Generate an original 16:9 ultra wide panoramic background for a high end medieval dark fantasy 3D RPG video game. Cinematic painterly realism, intricate realistic textures, dramatic atmospheric perspective. Vast austere abandoned throne room, windows against lightning storm, purple midnight haze, serrated floating splinters of rock. The scene is DISTANT: camera from elevated overlooking vantage, only beyond the playable area. Full bleed edge to edge image. Frame essential points of interest in the middle stripe from 25 to 60 percent high. No people, no closeup, no foreground obstructions, no ground in front, no banners or typography, no frames, no UI, no text. Natural color grade, HDR dynamic lighting, richly textured AAA environment art.
+
+### assets/realm10.png
+
+Generate an original 16:9 ultra wide panoramic background for a high end medieval dark fantasy 3D RPG video game. Cinematic painterly realism, intricate realistic textures, dramatic atmospheric perspective. Labyrinthine towering ancient library with arched walkways, thousands of leather books gilded pages and eerie gold light penetrating dust. The scene is DISTANT: camera from elevated overlooking vantage, only beyond the playable area. Full bleed edge to edge image. Frame essential points of interest in the middle stripe from 25 to 60 percent high. No people, no closeup, no foreground obstructions, no ground in front, no banners or typography, no frames, no UI, no text. Natural color grade, HDR dynamic lighting, richly textured AAA environment art.

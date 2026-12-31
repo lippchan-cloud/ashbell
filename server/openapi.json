@@ -1,0 +1,427 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Ashbell 存档",
+    "version": "2.0.0"
+  },
+  "servers": [
+    {
+      "url": "https://150.158.83.85/ashbell/api/v1"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "检查服务",
+        "responses": {
+          "200": {
+            "description": "code=200 为成功，其他业务错误码见说明",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "version"
+                      ],
+                      "properties": {
+                        "version": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      },
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "HTTP 错误"
+          }
+        }
+      }
+    },
+    "/users": {
+      "post": {
+        "summary": "注册并继承游客档",
+        "responses": {
+          "200": {
+            "description": "code=200 为成功，其他业务错误码见说明",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "username",
+                        "token",
+                        "progress",
+                        "version"
+                      ],
+                      "properties": {
+                        "username": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_]{2,20}$"
+                        },
+                        "token": {
+                          "type": "string",
+                          "description": "仅保存在内存中的会话凭据"
+                        },
+                        "progress": {
+                          "type": "string",
+                          "description": "AB2 进度，包含章节、武器、三项加点、三个设置开关和信物。"
+                        },
+                        "version": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      },
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "HTTP 错误"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "requestId",
+                  "timestamp",
+                  "request"
+                ],
+                "properties": {
+                  "requestId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "timestamp": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "request": {
+                    "type": "object",
+                    "required": [
+                      "username",
+                      "password",
+                      "progress"
+                    ],
+                    "properties": {
+                      "username": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_]{2,20}$"
+                      },
+                      "password": {
+                        "type": "string",
+                        "minLength": 8,
+                        "maxLength": 128,
+                        "format": "password",
+                        "writeOnly": true
+                      },
+                      "progress": {
+                        "type": "string",
+                        "description": "AB2 进度，包含章节、武器、三项加点、三个设置开关和信物。"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sessions": {
+      "post": {
+        "summary": "登录",
+        "responses": {
+          "200": {
+            "description": "code=200 为成功，其他业务错误码见说明",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "username",
+                        "token",
+                        "progress",
+                        "version"
+                      ],
+                      "properties": {
+                        "username": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_]{2,20}$"
+                        },
+                        "token": {
+                          "type": "string",
+                          "description": "仅保存在内存中的会话凭据"
+                        },
+                        "progress": {
+                          "type": "string",
+                          "description": "AB2 进度，包含章节、武器、三项加点、三个设置开关和信物。"
+                        },
+                        "version": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      },
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "HTTP 错误"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "requestId",
+                  "timestamp",
+                  "request"
+                ],
+                "properties": {
+                  "requestId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "timestamp": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "request": {
+                    "type": "object",
+                    "required": [
+                      "username",
+                      "password"
+                    ],
+                    "properties": {
+                      "username": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_]{2,20}$"
+                      },
+                      "password": {
+                        "type": "string",
+                        "minLength": 8,
+                        "maxLength": 128,
+                        "format": "password",
+                        "writeOnly": true
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/progress": {
+      "put": {
+        "summary": "同步进度",
+        "responses": {
+          "200": {
+            "description": "code=200 为成功，其他业务错误码见说明",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "version"
+                      ],
+                      "properties": {
+                        "version": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      },
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "HTTP 错误"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "requestId",
+                  "timestamp",
+                  "request"
+                ],
+                "properties": {
+                  "requestId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "timestamp": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "request": {
+                    "type": "object",
+                    "required": [
+                      "progress",
+                      "version"
+                    ],
+                    "properties": {
+                      "progress": {
+                        "type": "string",
+                        "description": "AB2 进度，包含章节、武器、三项加点、三个设置开关和信物。"
+                      },
+                      "version": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sessions/logout": {
+      "post": {
+        "summary": "退出会话",
+        "responses": {
+          "200": {
+            "description": "code=200 为成功，其他业务错误码见说明",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [],
+                      "properties": {},
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "HTTP 错误"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "requestId",
+                  "timestamp",
+                  "request"
+                ],
+                "properties": {
+                  "requestId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "timestamp": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "request": {
+                    "type": "object",
+                    "required": [],
+                    "properties": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

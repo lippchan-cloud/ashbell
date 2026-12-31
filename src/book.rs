@@ -131,7 +131,7 @@ impl Save {
             self.relic
         )
     }
-    fn parse(data: &str) -> Option<Self> {
+    pub fn parse(data: &str) -> Option<Self> {
         let v = data
             .strip_prefix("AB2 ")?
             .split_whitespace()

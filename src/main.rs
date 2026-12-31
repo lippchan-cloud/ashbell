@@ -1,6 +1,8 @@
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
+mod arena;
 mod battle;
 mod book;
+mod cloud;
 mod knight;
 mod sound;
 mod ui;
@@ -12,6 +14,7 @@ use ui::*;
 use KeyCode::*;
 #[derive(Clone, Copy, PartialEq)]
 enum Page {
+    Account,
     Title,
     Camp,
     Fight,
@@ -20,14 +23,19 @@ enum Page {
     Score,
     Finale,
 }
-fn config() -> Conf {
-    Conf {
-        window_title: "灰烬之钟  ·  Ashbell".into(),
-        window_width: 1280,
-        window_height: 720,
-        high_dpi: false,
-        window_resizable: true,
-        sample_count: 4,
+fn config() -> macroquad::conf::Conf {
+    macroquad::conf::Conf {
+        draw_call_vertex_capacity: 18000,
+        draw_call_index_capacity: 36000,
+        miniquad_conf: Conf {
+            window_title: "灰烬之钟  ·  Ashbell".into(),
+            window_width: 1280,
+            window_height: 720,
+            high_dpi: false,
+            window_resizable: true,
+            sample_count: 4,
+            ..Default::default()
+        },
         ..Default::default()
     }
 }
@@ -37,6 +45,8 @@ fn pressed(k: KeyCode) -> bool {
 fn read_input(b: &mut Input) {
     b.dir = (is_key_down(D) || is_key_down(Right)) as i8 as f32
         - (is_key_down(A) || is_key_down(Left)) as i8 as f32;
+    b.depth = (is_key_down(S) || is_key_down(Down)) as i8 as f32
+        - (is_key_down(W) || is_key_down(Up)) as i8 as f32;
     b.light |= is_key_down(J) || pressed(J) || is_mouse_button_down(MouseButton::Left);
     b.heavy |= is_key_down(K) || pressed(K) || is_mouse_button_down(MouseButton::Right);
     b.dodge |= pressed(Space);
@@ -87,17 +97,20 @@ async fn main() {
     let mut finish = 0;
     let mut acc = 0.;
     let mut input = Input::default();
+    let mut cloud = cloud::Cloud::default();
     let mut fullscreen = false;
     if qa {
-        for frame in 0..10 {
+        for frame in 0..23 {
             ui.time = 0.5;
             setup(&mut ui, 0.);
             match frame {
                 0 => {
                     ui.title(&save);
+                    cloud.entry(&ui, true);
                 }
                 1 => {
                     ui.camp(&book, 0, &save, 0);
+                    cloud.entry(&ui, false);
                 }
                 2..=5 => {
                     let id = [0, 19, 199, 45][frame - 2];
@@ -133,8 +146,35 @@ async fn main() {
                     }
                     ui.fight(&b, book[id]);
                 }
+                12..=22 => {
+                    let realm = frame - 12;
+                    let id = book.iter().position(|c| c.scene == realm).unwrap();
+                    let mut b = Battle::new(
+                        id,
+                        &Save {
+                            done: id,
+                            weapon: id / 10 % 3,
+                            ..Default::default()
+                        },
+                    );
+                    b.x = 505.;
+                    b.z = 34.;
+                    b.enemies.truncate(1);
+                    b.enemies[0].x = 701.;
+                    b.enemies[0].z = -17.;
+                    b.t = 320;
+                    b.orbit = if frame % 2 == 0 { -0.26 } else { 0.44 };
+                    ui.fight(&b, book[id]);
+                }
+                10 => {
+                    cloud.dialog(&ui, &save);
+                }
+                11 => {
+                    ui.fight(&game, book[0]);
+                }
                 6 => {
                     ui.title(&save);
+                    cloud.entry(&ui, true);
                     ui.help(&save, true);
                 }
                 7 => {
@@ -164,7 +204,15 @@ async fn main() {
         return;
     }
     loop {
+        if let Some(loaded) = cloud.tick() {
+            save = loaded;
+            index = save.done.min(N - 1);
+            sound.mute(save.muted);
+            failed = false;
+            page = Page::Camp;
+        }
         let previous = save.clone();
+        let mut switched = false;
         let from = page;
         let dt = get_frame_time().min(0.1);
         ui.time += dt;
@@ -181,6 +229,18 @@ async fn main() {
         let enter = pressed(Enter) || pressed(KpEnter);
         let esc = pressed(Escape);
         match page {
+            Page::Account => {
+                let logged = cloud.active();
+                if cloud.dialog(&ui, &save) {
+                    if logged && !cloud.active() {
+                        save = Save::read(&path);
+                        index = save.done.min(N - 1);
+                        switched = true;
+                        failed = false;
+                    }
+                    page = back;
+                }
+            }
             Page::Title => {
                 let cmd = ui.title(&save);
                 if enter || cmd == 1 {
@@ -192,6 +252,11 @@ async fn main() {
                 }
                 if esc || cmd == 3 {
                     break;
+                }
+                if pressed(P) || cloud.entry(&ui, true) {
+                    back = Page::Title;
+                    cloud.open(false);
+                    page = Page::Account
                 }
             }
             Page::Camp => {
@@ -242,11 +307,21 @@ async fn main() {
                     back = page;
                     page = Page::Guide;
                 }
+                if pressed(P) || cloud.entry(&ui, false) {
+                    back = Page::Camp;
+                    cloud.open(false);
+                    page = Page::Account
+                }
             }
             Page::Fight => {
                 if (esc || pressed(H)) && finish == 0 {
                     page = Page::Paused;
                 } else {
+                    let orbit = (is_key_down(X) as i8 - is_key_down(Z) as i8) as f32;
+                    game.orbit = (game.orbit + orbit * dt * 1.39).clamp(-0.55, 1.15);
+                    if pressed(C) {
+                        game.orbit = 0.;
+                    }
                     read_input(&mut input);
                     acc += dt;
                     let step = acc >= 1. / 60.;
@@ -255,6 +330,7 @@ async fn main() {
                         {
                             input = Input {
                                 dir: input.dir,
+                                depth: input.depth,
                                 light: input.light,
                                 heavy: input.heavy,
                                 ..Default::default()
@@ -324,6 +400,11 @@ async fn main() {
                     } else {
                         index += 1;
                         page = Page::Camp;
+                        if index == 1 && first && !cloud.active() {
+                            back = page;
+                            cloud.open(true);
+                            page = Page::Account
+                        }
                     }
                 } else if esc {
                     page = Page::Camp;
@@ -335,11 +416,18 @@ async fn main() {
                 }
             }
         }
-        if from != Page::Guide && from != Page::Paused && pressed(M) {
+        if from != Page::Account && from != Page::Guide && from != Page::Paused && pressed(M) {
             save.muted = !save.muted;
         }
         if previous != save {
-            failed = save.write(&path).is_err();
+            if !switched {
+                failed = if cloud.active() {
+                    cloud.change(&save)
+                } else {
+                    save.write(&path)
+                }
+                .is_err();
+            }
             if previous.muted != save.muted {
                 sound.mute(save.muted);
             }

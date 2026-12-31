@@ -27,6 +27,7 @@ pub const HEAL: usize = 9;
 #[derive(Clone, Copy, Default)]
 pub struct Input {
     pub dir: f32,
+    pub depth: f32,
     pub light: bool,
     pub heavy: bool,
     pub dodge: bool,
@@ -41,6 +42,7 @@ pub enum Outcome {
     Lost,
 }
 pub struct Foe {
+    pub z: f32,
     pub x: f32,
     pub face: f32,
     pub vx: f32,
@@ -72,6 +74,8 @@ impl Foe {
     }
 }
 pub struct Spark {
+    pub z: f32,
+    pub vz: f32,
     pub x: f32,
     pub y: f32,
     pub vx: f32,
@@ -80,6 +84,7 @@ pub struct Spark {
     pub tint: u32,
 }
 pub struct Text {
+    pub z: f32,
     pub x: f32,
     pub y: f32,
     pub value: String,
@@ -87,11 +92,16 @@ pub struct Text {
     pub life: i32,
 }
 pub struct Bolt {
+    pub z: f32,
     pub x: f32,
     pub vx: f32,
     pub back: bool,
 }
 pub struct Battle {
+    pub orbit: f32,
+    pub z: f32,
+    pub spot_z: f32,
+    dash_z: f32,
     pub save: Save,
     pub index: usize,
     pub mode: usize,
@@ -160,11 +170,15 @@ impl Battle {
     pub fn new(index: usize, save: &Save) -> Self {
         let mode = Self::mode(index);
         let mut s = Self {
+            orbit: 0.,
             save: save.clone(),
             index,
             mode,
             t: 0,
             x: 330.,
+            z: 0.,
+            spot_z: 0.,
+            dash_z: 0.,
             face: 1.,
             stride: 0.,
             hp: save.hp(),
@@ -298,6 +312,7 @@ impl Battle {
                 235.
             };
             self.enemies.push(Foe {
+                z: if j == 0 { 0. } else { -76. },
                 x,
                 face: if right { -1. } else { 1. },
                 vx: 0.,
@@ -319,8 +334,21 @@ impl Battle {
             });
         }
     }
+    fn fx_z(&self, x: f32) -> f32 {
+        if (self.x - x).abs() < 1. {
+            return self.z;
+        }
+        if self.hazard > 0 && (self.spot - x).abs() < 1. {
+            return self.spot_z;
+        }
+        self.enemies
+            .iter()
+            .min_by_key(|e| (e.x - x).abs() as i32)
+            .map_or(self.z, |e| e.z)
+    }
     fn say(&mut self, x: f32, y: f32, v: impl ToString, tint: u32) {
         self.labels.push(Text {
+            z: self.fx_z(x),
             x,
             y,
             value: v.to_string(),
@@ -329,11 +357,14 @@ impl Battle {
         });
     }
     fn burst(&mut self, x: f32, y: f32, n: usize, tint: u32) {
+        let z = self.fx_z(x);
         for _ in 0..n {
             let a = self.random() * 6.2831855;
             let speed = 2. + self.random() * 13.;
             let left = 10 + (self.random() * 19.) as i32;
             self.sparks.push(Spark {
+                z,
+                vz: (a * 4.1).cos() * speed * 0.46,
                 x,
                 y,
                 vx: speed * a.cos(),
@@ -399,8 +430,8 @@ impl Battle {
             let e = &self.enemies[i];
             let d = e.x - self.x;
             if e.hp <= 0
-                || d.abs() > self.range() + if e.boss() { 26. } else { 0. }
-                || (k != 4 && d * self.face < -39.)
+                || d.hypot(e.z - self.z) > self.range() + if e.boss() { 26. } else { 0. }
+                || (k != 4 && (d * self.face < -39. || (e.z - self.z).abs() > 82.))
             {
                 continue;
             }
@@ -607,7 +638,8 @@ impl Battle {
             return;
         }
         if self.dash > 0 {
-            self.x = bounded(self.x + self.face * 14.);
+            self.z = (self.z + self.dash_z * 14.).clamp(-270., 270.);
+            self.x = bounded(self.x + self.face * 14. * (1. - self.dash_z.powi(2)).max(0.).sqrt());
             if self.dash % 3 == 0 {
                 self.burst(self.x, FLOOR - 14., 4, 0x8ad5de);
             }
@@ -620,6 +652,7 @@ impl Battle {
             if b.dir != 0. {
                 self.face = b.dir;
             }
+            self.dash_z = b.depth / b.depth.hypot(b.dir).max(1.);
             self.dash = 14;
             self.inv = 19;
             self.energy -= cost;
@@ -662,14 +695,18 @@ impl Battle {
             }
             return;
         }
+        let delta = if b.heavy { 2.1 } else { 6.2 } / b.dir.hypot(b.depth).max(1.);
+        self.z = (self.z + b.depth * delta).clamp(-270., 270.);
+        if b.dir != 0. || b.depth != 0. {
+            self.stride += 0.26;
+        }
         if b.dir != 0. {
             self.face = b.dir;
-            self.stride += 0.26;
-            self.x = bounded(self.x + b.dir * if b.heavy { 2.1 } else { 6.2 });
+            self.x = bounded(self.x + b.dir * delta);
         } else if let Some(e) = self
             .enemies
             .iter()
-            .min_by_key(|e| (e.x - self.x).abs() as i32)
+            .min_by_key(|e| (e.x - self.x).hypot(e.z - self.z) as i32)
         {
             self.face = if e.x < self.x { -1. } else { 1. };
         }
@@ -744,12 +781,14 @@ impl Battle {
                 } + (i as i32 * 7);
                 if e.spell() {
                     self.bolts.push(Bolt {
+                        z: e.z,
                         back: false,
                         x: e.x,
                         vx: e.face * 8.,
                     });
                     if e.phase {
                         self.bolts.push(Bolt {
+                            z: e.z,
                             back: false,
                             x: e.x - e.face * 90.,
                             vx: e.face * 7.5,
@@ -758,7 +797,9 @@ impl Battle {
                     self.sfx.push(SWORD);
                 } else {
                     let dir = e.face;
-                    let hit = d * dir >= -30. && d.abs() < e.reach() + 27.;
+                    let hit = d * dir >= -30.
+                        && d.hypot(e.z - self.z) < e.reach() + 27.
+                        && (self.z - e.z).abs() < if e.boss() { 90. } else { 62. };
                     if e.style == 5 {
                         e.x = bounded(e.x + dir * 96.);
                     }
@@ -788,6 +829,8 @@ impl Battle {
                 };
                 e.style = [0, 2, 3, 5, 1, 4, 2][cycle % 7];
             }
+            let lateral = (self.z - e.z).clamp(-2.6, 2.6);
+            e.z += lateral;
             let target = if e.spell() { 378. } else { e.reach() * 0.82 };
             let movement = if d.abs() > target {
                 e.face
@@ -801,7 +844,7 @@ impl Battle {
                 e.x = bounded(e.x + movement * speed);
                 e.step += 0.17;
             }
-            if d.abs() <= e.reach() && e.cd == 0 {
+            if d.abs() <= e.reach() && (e.z - self.z).abs() < 20. && e.cd == 0 {
                 e.wind = [32, 34, 47, 43, 35, 25][e.style] + if self.save.gentle { 9 } else { 0 }
                     - if e.phase { 6 } else { 0 };
                 e.warn = e.wind;
@@ -812,7 +855,7 @@ impl Battle {
             for a in left {
                 let b = &mut right[0];
                 let d = b.x - a.x;
-                if d.abs() < 75. {
+                if d.abs() < 75. && (b.z - a.z).abs() < 57. {
                     let push = (75. - d.abs()) * 0.12 * d.signum();
                     a.x = bounded(a.x - push);
                     b.x = bounded(b.x + push);
@@ -827,7 +870,11 @@ impl Battle {
                 continue;
             }
             if bolt.back {
-                if let Some(e) = self.enemies.iter_mut().find(|e| (e.x - bolt.x).abs() < 39.) {
+                if let Some(e) = self
+                    .enemies
+                    .iter_mut()
+                    .find(|e| (e.x - bolt.x).hypot(e.z - bolt.z) < 39.)
+                {
                     e.hp -=
                         (self.save.power() * if self.save.wears(14) { 6.8 } else { 3.4 }) as i32;
                     e.stun = 50;
@@ -837,7 +884,7 @@ impl Battle {
                     self.burst(bolt.x, FLOOR - 78., 23, 0x8affee);
                     continue;
                 }
-            } else if (bolt.x - self.x).abs() < 31. {
+            } else if (bolt.x - self.x).hypot(bolt.z - self.z) < 31. {
                 if self.incoming(None, bolt.vx.signum(), 1.12) {
                     bolt.back = true;
                     bolt.vx *= -1.65;
@@ -853,6 +900,7 @@ impl Battle {
             if self.t % (150 - (self.index / 10) as i32 * 2) == 70 {
                 self.hazard = 59;
                 self.spot = self.x;
+                self.spot_z = self.z;
             }
             if self.hazard > 0 {
                 self.hazard -= 1;
@@ -860,7 +908,7 @@ impl Battle {
                     self.burst(self.spot, FLOOR - 10., 53, 0xffa342);
                     self.sfx.push(SLAM);
                     self.shake = 7.;
-                    if (self.x - self.spot).abs() < 79. {
+                    if (self.x - self.spot).hypot(self.z - self.spot_z) < 79. {
                         self.incoming(None, 1., 1.4);
                     }
                 }
@@ -873,6 +921,8 @@ impl Battle {
         for p in &mut self.sparks {
             p.x += p.vx;
             p.y += p.vy;
+            p.z += p.vz;
+            p.vz *= 0.95;
             p.vy += 0.46;
             p.vx *= 0.947;
             p.left -= 1;
@@ -946,6 +996,25 @@ impl Battle {
 mod tests {
     use super::*;
     #[test]
+    fn evade_in_depth() {
+        let mut g = Battle::new(0, &Save::default());
+        g.enemies[0].x = g.x + 99.;
+        g.enemies[0].warn = 16;
+        let hp = g.hp;
+        for i in 0..20 {
+            g.update(Input {
+                depth: 1.,
+                dodge: i == 0,
+                ..Default::default()
+            });
+        }
+        assert!(g.z > 160.);
+        assert_eq!(g.hp, hp);
+        let enemy = g.enemies[0].hp;
+        g.strike();
+        assert_eq!(enemy, g.enemies[0].hp);
+    }
+    #[test]
     fn parry_and_roll() {
         let mut g = Battle::new(0, &Save::default());
         g.enemies[0].x = g.x + 90.;
@@ -1006,6 +1075,7 @@ mod tests {
     fn reflection_and_survival() {
         let mut b = Battle::new(3, &Save::default());
         b.bolts.push(Bolt {
+            z: 0.,
             x: b.x + 22.,
             vx: -8.,
             back: false,
